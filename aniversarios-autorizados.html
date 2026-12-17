@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111b35"><title>Aniversários autorizados | Gabinete LM</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#18243e;background:#f5f6fb;line-height:1.45}*{box-sizing:border-box}body{margin:0}header{background:#111b35;color:white;padding:22px 16px}header a{color:#fff}main{max-width:760px;margin:auto;padding:16px}section{background:white;border:1px solid #e1e5ed;border-radius:16px;margin:0 0 16px;padding:18px;box-shadow:0 3px 12px #111b3505}h1{font-size:1.5rem;margin:.6rem 0 .25rem}h2{font-size:1.15rem;margin:0 0 8px}p{margin:8px 0}label{display:block;font-size:.94rem;font-weight:600;margin:12px 0 5px}input:not([type=checkbox]),select{width:100%;min-height:44px;border:1px solid #c8d0dd;border-radius:9px;padding:9px;font:inherit;background:#fff;color:#18243e}button,.action{border:0;border-radius:10px;padding:11px 14px;background:#14254a;color:#fff;font-weight:650;font-size:.95rem;cursor:pointer;text-decoration:none;display:inline-block;min-height:44px}button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#eef1f7;color:#172448}.danger{background:#fff0f0;color:#982c38}.wa{background:#087f53;color:#fff}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.small{font-size:.88rem;color:#536077}.notice{padding:12px;background:#edf3ff;border-radius:10px;color:#263b65}.contact{border-top:1px solid #e1e5ed;padding:14px 0}.contact strong{display:block}.today{color:#087f53;font-weight:700}.status{white-space:pre-wrap;font-weight:600}.check{display:flex;align-items:flex-start;gap:9px;line-height:1.4;font-weight:500}.check input{width:19px;height:19px;flex:none}.hidden{display:none}
+</style></head>
+<body><header><a href="./index.html">← Voltar ao Gabinete</a><h1>Aniversários autorizados</h1><p>Alertas diários às 8h • Horário do Pará</p></header>
+<main>
+<section><h2>Notificações neste aparelho</h2><p class="small">Escolha quem usa este celular. O aviso será recebido mesmo quando o aplicativo estiver fechado, conforme a permissão e a conectividade do aparelho.</p>
+<label for="device">Aparelho</label><select id="device"><option value="">Selecione</option><option>Pedro</option><option>Lene</option><option>Júnior</option></select>
+<div class="row"><button id="enable">Ativar avisos</button><button id="test" class="secondary">Enviar teste</button><button id="disable" class="danger">Desativar</button></div><p id="deviceStatus" class="status" role="status" aria-live="polite"></p><p class="small">No iPhone, abra o aplicativo a partir do ícone instalado na tela de início e autorize as notificações.</p></section>
+<section><h2>Contatos para felicitações</h2><p class="notice">Cadastre somente contatos que autorizaram receber mensagens de aniversário. Esta lista é separada dos dados de saúde e não importa cidadãos automaticamente.</p>
+<form id="contactForm"><label for="name">Nome</label><input id="name" autocomplete="off" maxlength="120" required><label for="phone">WhatsApp com DDD</label><input id="phone" inputmode="tel" required maxlength="22" placeholder="(91) 99999-9999"><div class="fields"><div><label for="day">Dia do aniversário</label><input type="number" id="day" min="1" max="31" required></div><div><label for="month">Mês</label><select id="month" required><option value="">Selecione</option><option value="1">Janeiro</option><option value="2">Fevereiro</option><option value="3">Março</option><option value="4">Abril</option><option value="5">Maio</option><option value="6">Junho</option><option value="7">Julho</option><option value="8">Agosto</option><option value="9">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option></select></div></div><label class="check"><input id="consent" type="checkbox" required><span>Confirmo que a pessoa autorizou o registro de seu aniversário e o recebimento de felicitações.</span></label><button type="submit">Salvar contato autorizado</button><p id="formStatus" class="status" role="status"></p></form></section>
+<section><div class="row" style="justify-content:space-between;margin-top:0"><h2>Agenda de aniversários</h2><button id="refresh" class="secondary">Atualizar</button></div><div id="contacts" aria-live="polite"><p>Carregando...</p></div></section>
+</main>
+<script>
+"use strict";
+const API="https://qizakldwyeqbummhtpsg.supabase.co",KEY="sb_publishable_ZEM5lEJsiveCFkU9sClkCA_sn3v2M4X",VAPID="BGtj9soSYuQsw989nJhFSWP-hBqExmtx9qLaD9RieJkHipEbMrGRsjREHagCPsme49vC79woqED5SK0WxW7dwAg";
+const $=id=>document.getElementById(id);
+const status=(id,msg)=>{$(id).textContent=msg};
+const token=()=>localStorage.getItem("gabineteAccessToken")||"";
+function headers(){const t=token();if(!t)throw Error("Entre novamente no Gabinete Online.");return{apikey:KEY,Authorization:"Bearer "+t,"Content-Type":"application/json"}}
+async function call(path,options={}){
+ const r=await fetch(API+path,{...options,headers:{...headers(),...(options.headers||{})},cache:"no-store"});
+ if(r.status===402)throw Error("O Supabase ainda está aguardando a liberação da cota. Nenhuma alteração foi enviada.");
+ if(r.status===401||r.status===403)throw Error("Sessão encerrada ou acesso não autorizado. Entre novamente no Gabinete.");
+ if(r.status===409)throw Error("Este aparelho ou contato já está cadastrado. Confira os dados antes de tentar novamente.");
+ if(!r.ok)throw Error("Não foi possível concluir a operação ("+r.status+").");
+ const t=await r.text();return t?JSON.parse(t):null;
+}
+const rest=(path,opt)=>call("/rest/v1/"+path,opt);
+const slot=()=>$("device").value;
+const storageKey="gabineteAnivDeviceV1";
+try{$("device").value=localStorage.getItem(storageKey)||""}catch{}
+function worker(){if(!("serviceWorker"in navigator)||!("PushManager"in window)||!("Notification"in window))throw Error("Este navegador não oferece avisos push. No iPhone, abra pelo ícone da tela de início.");return Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error("O serviço de notificações ainda está iniciando. Volte ao aplicativo e reabra esta tela.")),10000))])}
+function bytes(s){const b=atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+function setBusy(busy){["enable","test","disable","device"].forEach(x=>$(x).disabled=busy)}
+async function currentDevice(){const id=slot();if(!id)throw Error("Escolha o aparelho.");const reg=await worker();const sub=await reg.pushManager.getSubscription();if(!sub)throw Error("Ative os avisos neste aparelho primeiro.");const rows=await rest("aniversarios_push_aparelhos?select=aparelho,endpoint&aparelho=eq."+encodeURIComponent(id));if(!rows?.some(x=>x.endpoint===sub.endpoint))throw Error("Este aparelho ainda não está conectado.");return{sub,id}}
+$("enable").onclick=async()=>{
+ setBusy(true);try{
+ const id=slot();if(!id)throw Error("Escolha o aparelho.");
+ if(!token())throw Error("Entre novamente no Gabinete Online.");
+ if(!("Notification"in window))throw Error("Abra o app instalado na tela de início.");
+ const permission=await Notification.requestPermission();
+ if(permission!=="granted")throw Error("Notificações não autorizadas nas configurações do aparelho.");
+ const reg=await worker(),existing=await reg.pushManager.getSubscription(),sub=existing||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes(VAPID)});
+ const j=sub.toJSON(),data={endpoint:j.endpoint,p256dh:j.keys.p256dh.replace(/=+$/,""),auth_key:j.keys.auth.replace(/=+$/,"")};
+ const rows=await rest("aniversarios_push_aparelhos?select=aparelho,endpoint&aparelho=eq."+encodeURIComponent(id));
+ if(rows.length){await rest("aniversarios_push_aparelhos?aparelho=eq."+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({...data,atualizado_em:new Date().toISOString()}),headers:{Prefer:"return=representation"}})}
+ else await rest("aniversarios_push_aparelhos",{method:"POST",body:JSON.stringify({aparelho:id,...data}),headers:{Prefer:"return=representation"}});
+ await currentDevice();localStorage.setItem(storageKey,id);status("deviceStatus","✅ "+id+": avisos diários ativados neste celular. Envie um teste para confirmar.");
+ }catch(e){status("deviceStatus",e.message)}finally{setBusy(false)}
+};
+$("test").onclick=async()=>{setBusy(true);try{const {id}=await currentDevice();const r=await call("/functions/v1/birthday-alerts",{method:"POST",body:JSON.stringify({action:"test",aparelho:id})});if(r?.accepted!==1)throw Error("O serviço não aceitou a notificação. Tente ativar novamente.");status("deviceStatus","Teste aceito pelo serviço de notificações. Confira se apareceu no celular.")}catch(e){status("deviceStatus",e.message)}finally{setBusy(false)}};
+$("disable").onclick=async()=>{setBusy(true);try{const {id,sub}=await currentDevice();await rest("aniversarios_push_aparelhos?aparelho=eq."+encodeURIComponent(id)+"&endpoint=eq."+encodeURIComponent(sub.endpoint),{method:"DELETE"});await sub.unsubscribe();localStorage.removeItem(storageKey);status("deviceStatus","Avisos desativados neste aparelho.")}catch(e){status("deviceStatus",e.message)}finally{setBusy(false)}};
+function today(){const ps=new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Belem",day:"2-digit",month:"2-digit"}).formatToParts(new Date());return{dia:+ps.find(x=>x.type==="day").value,mes:+ps.find(x=>x.type==="month").value}}
+function phone(v){let s=v.replace(/\D/g,"");if(s.length===10||s.length===11)s="55"+s;return s}
+function append(parent,tag,string,cls){const x=document.createElement(tag);x.textContent=string;if(cls)x.className=cls;parent.appendChild(x);return x}
+async function refresh(){
+ try{const rows=await rest("aniversarios_autorizados?select=id,nome,telefone,mes,dia&order=mes.asc,dia.asc,nome.asc");const root=$("contacts"),t=today();root.replaceChildren();rows.sort((a,b)=>Number(b.mes===t.mes&&b.dia===t.dia)-Number(a.mes===t.mes&&a.dia===t.dia));if(!rows.length){append(root,"p","Nenhum contato autorizado. Cadastre o primeiro após obter autorização.","small");return;}
+ for(const c of rows){const card=document.createElement("div");card.className="contact";root.appendChild(card);append(card,"strong",c.nome);const date=String(c.dia).padStart(2,"0")+"/"+String(c.mes).padStart(2,"0"),isToday=c.dia===t.dia&&c.mes===t.mes;append(card,"p",isToday?"🎂 Hoje — "+date:date,isToday?"today":"small");const row=document.createElement("div");row.className="row";card.appendChild(row);
+ if(isToday){const a=append(row,"a","Enviar parabéns","action wa");a.href="https://wa.me/"+c.telefone+"?text="+encodeURIComponent("Olá, "+c.nome+"! Feliz aniversário! Desejamos um dia muito especial, cheio de alegria, paz e saúde.");a.target="_blank";a.rel="noopener noreferrer"}
+ const revoke=append(row,"button","Revogar autorização","danger");revoke.onclick=async()=>{if(!confirm("Retirar este contato dos lembretes de aniversário?"))return;try{const r=await rest("aniversarios_autorizados?id=eq."+encodeURIComponent(c.id),{method:"DELETE",headers:{Prefer:"return=representation"}});if(!r?.length)throw Error("Somente quem registrou ou o administrador pode retirar este contato.");await refresh()}catch(e){alert(e.message)}};
+ }
+ }catch(e){$("contacts").replaceChildren();append($("contacts"),"p",e.message,"status")}
+}
+$("contactForm").onsubmit=async e=>{e.preventDefault();const form=e.target,button=form.querySelector("button");button.disabled=true;try{const nome=$("name").value.trim(),tel=phone($("phone").value),mes=+$("month").value,dia=+$("day").value;if(!nome||!/^55\d{10,11}$/.test(tel)||!mes||dia<1||dia>[31,29,31,30,31,30,31,31,30,31,30,31][mes-1]||!$("consent").checked)throw Error("Confira os dados e a autorização da pessoa.");await rest("aniversarios_autorizados",{method:"POST",body:JSON.stringify({nome,telefone:tel,mes,dia})});form.reset();status("formStatus","Contato autorizado salvo.");await refresh()}catch(e){status("formStatus",e.message)}finally{button.disabled=false}};
+$("refresh").onclick=refresh;window.addEventListener("focus",refresh);
+if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js?v=88",{scope:"./",updateViaCache:"none"}).catch(()=>{});
+refresh();if(slot())currentDevice().then(()=>status("deviceStatus","✅ Avisos conectados neste aparelho.")).catch(e=>status("deviceStatus",e.message));
+</script></body></html>
