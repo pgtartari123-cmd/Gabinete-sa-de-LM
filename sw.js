@@ -1,4 +1,4 @@
-const CACHE_NAME='gabinete-lm-shell-v92';
+const CACHE_NAME='gabinete-lm-shell-v93';
 const APP_SHELL=['./','./index.html','./manifest.webmanifest?v=3010','./style.css?v=2014'];
 self.addEventListener('message',event=>{if(event.data&&event.data.type==='SKIP_WAITING')self.skipWaiting()});
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(APP_SHELL)).then(()=>self.skipWaiting()))});
@@ -17,9 +17,11 @@ self.addEventListener('push',event=>{
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();
- const target=new URL(event.notification.data&&event.notification.data.url||'./',self.location.origin).href;
+ const scope=self.registration.scope;
+ const requested=new URL(event.notification.data?.url||'./',scope);
+ const target=requested.href.startsWith(scope)?requested.href:scope;
  event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>{
-  for(const client of list){if(client.url.startsWith(self.location.origin)&&'focus'in client){client.navigate(target);return client.focus()}}
+  for(const client of list){if(client.url.startsWith(scope)&&'focus'in client){return client.navigate(target).then(navigated=>(navigated||client).focus())}}
   return self.clients.openWindow?self.clients.openWindow(target):undefined;
  }));
 });
