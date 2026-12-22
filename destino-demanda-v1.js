@@ -1,5 +1,6 @@
 /* Gabinete LM — identificação, localização, data e destino de encaminhamento v2 */
 (function(){'use strict';
+if(window.__gabineteDestinoInstalado)return;window.__gabineteDestinoInstalado=true;
 const KEY='gabineteDigitalDemo', DESTS=['Carlos Vinicius','Cilene Couto','Secretaria de Saúde (Concórdia)','Outro'];
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
 const read=()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||'{"people":[],"agenda":[]}');d.people=Array.isArray(d.people)?d.people:[];return d}catch(e){return{people:[]}}};

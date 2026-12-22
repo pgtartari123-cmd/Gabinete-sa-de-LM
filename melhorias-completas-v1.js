@@ -56,5 +56,5 @@ function hook(){
  var ag=document.getElementById('formAgenda');if(ag&&!ag.dataset.melAgendaHook){ag.dataset.melAgendaHook='1';ag.addEventListener('submit',function(){setTimeout(function(){if(window.renderAgenda)window.renderAgenda()},100)})}
  renderMap();
 }
-document.addEventListener('DOMContentLoaded',function(){hook();setInterval(function(){addFields();addTab();if(document.getElementById('mapaEleitoralGabinete')&&!document.getElementById('melBuscaEleitoral').dataset.bound)hook()},1200)},{once:true});
+document.addEventListener('DOMContentLoaded',function(){hook();setInterval(function(){addFields();addTab();var busca=document.getElementById('melBuscaEleitoral');if(busca&&!busca.dataset.bound)hook()},1200)},{once:true});
 })();

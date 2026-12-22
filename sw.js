@@ -1,4 +1,4 @@
-const CACHE_NAME='gabinete-lm-shell-v96';
+const CACHE_NAME='gabinete-lm-shell-v97';
 const APP_SHELL=['./','./index.html','./manifest.webmanifest?v=3011','./style.css?v=2015'];
 self.addEventListener('message',event=>{if(event.data&&event.data.type==='SKIP_WAITING')self.skipWaiting()});
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(APP_SHELL)).then(()=>self.skipWaiting()))});
